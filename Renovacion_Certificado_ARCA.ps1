@@ -10,6 +10,18 @@ Add-Type -AssemblyName Microsoft.VisualBasic
 # Activamos los estilos visuales modernos de Windows
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
+# Validacion de compatibilidad del Sistema Operativo
+$osMajorVersion = [System.Environment]::OSVersion.Version.Major
+
+if ($osMajorVersion -lt 10) {
+    $msgErrorOS = "ERROR DE COMPATIBILIDAD:`n`n" +
+                  "Este programa utiliza herramientas modernas de Microsoft (como Winget) que no estan disponibles en su sistema actual.`n`n" +
+                  "Por favor, ejecute este asistente en una computadora que tenga Windows 10 o Windows 11."
+                  
+    [System.Windows.Forms.MessageBox]::Show($msgErrorOS, "Sistema Operativo No Soportado", [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Error) | Out-Null
+    exit # Aborta la ejecucion inmediatamente
+}
+
 # Inyectamos llamadas al sistema (user32.dll) para control absoluto de ventanas
 Add-Type @"
 using System;
@@ -49,7 +61,7 @@ if (Test-Path "Certificado_final.pfx") {
         # ZONA 1 (< 24 horas): Doble ejecucion accidental
         $msgAlerta = "ATENCION: Se detecto un 'Certificado_final.pfx' que fue generado recientemente (hoy).`n`n" +
                      "Si todavia NO lo cargo en su sistema de facturacion, por favor cierre este asistente, abra su sistema de gestion y cargue el certificado que ya tiene listo en C:\Certificados.`n`n" +
-                     "øEsta absolutamente seguro de que desea borrar el certificado de hoy y generar uno NUEVO desde cero?"
+                     "¬øEsta absolutamente seguro de que desea borrar el certificado de hoy y generar uno NUEVO desde cero?"
                      
         $respAlerta = [System.Windows.Forms.MessageBox]::Show($msgAlerta, "Certificado Reciente Detectado", [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning)
         
@@ -59,12 +71,12 @@ if (Test-Path "Certificado_final.pfx") {
         Remove-Item "Certificado_final.pfx" -Force
         
     } elseif ($fechaArchivo -lt $limiteAnios) {
-        # ZONA 3 (> 2 aÒos): Certificado totalmente vencido e inutil
+        # ZONA 3 (> 2 a√±os): Certificado totalmente vencido e inutil
         Remove-Item "Certificado_final.pfx" -Force
         if (Test-Path "Certificado_final_OLD.pfx") { Remove-Item "Certificado_final_OLD.pfx" -Force }
         
     } else {
-        # ZONA 2 (Entre 24h y 2 aÒos): Renovacion anticipada, hacemos backup por seguridad
+        # ZONA 2 (Entre 24h y 2 a√±os): Renovacion anticipada, hacemos backup por seguridad
         if (Test-Path "Certificado_final_OLD.pfx") { Remove-Item "Certificado_final_OLD.pfx" -Force }
         Rename-Item -Path "Certificado_final.pfx" -NewName "Certificado_final_OLD.pfx" -Force
     }
